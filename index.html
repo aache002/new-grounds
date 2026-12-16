@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>New Grounds</title>
-<meta name="claude:search" content="A one-message listening page for the sermon New Grounds by Pastor Tibi Peters of Renaissance Assembly. Open the link and press play to hear the full 43-minute message, with a waveform you can tap to jump, skip buttons and playback speed. Dark earth tones with a fresh green accent, like a podcast episode or sermon audio player.">
+<meta name="claude:search" content="A one-message listening page for the sermon New Grounds by Pastor Tibi Peters of Renaissance Assembly. Open the link and press play to hear the full 43-minute message, with a waveform you can tap to jump, skip buttons and playback speed, plus a public comment wall where listeners leave a note everyone can see. Dark earth tones with a fresh green accent, like a podcast episode or sermon audio player.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -52,6 +52,37 @@ footer a{color:var(--ink)}
 <div class="row" id="speeds"></div>
 <p class="msg" id="msg">Tap play to listen</p>
 </main>
+<style>
+.cm{background:var(--bg2);padding:40px 20px 48px}
+.cm>div{max-width:880px;margin:0 auto}
+.cm h2{font-size:clamp(26px,5vw,36px);line-height:1.1;margin:0 0 6px;font-weight:800}
+.cm .sub{color:var(--mute);margin:0 0 20px}
+.cm form{display:grid;gap:10px;margin-bottom:28px}
+.cm input,.cm textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--bar);border-radius:10px;padding:12px 14px;width:100%}
+.cm textarea{min-height:96px;resize:vertical}
+.cm input:focus-visible,.cm textarea:focus-visible{outline:2px solid var(--acc);border-color:var(--acc)}
+.cm .send{justify-self:start;height:48px;padding:0 26px;border:0;border-radius:24px;background:var(--acc);color:#14200c;font-weight:800}
+.cm .send:disabled{opacity:.6}
+.hp{position:absolute;left:-9999px}
+.cm ul{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.cm li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--bar)}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#14200c;background:var(--acc)}
+.cm .nm{font-weight:600}.cm .tm{color:var(--mute);font-size:14px;margin-left:8px}
+.cm p.tx{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.cm .note{color:var(--mute);font-size:14px;min-height:20px;margin:0}
+</style>
+<section class="cm" id="comments"><div>
+<h2 id="cmh">Leave a comment</h2>
+<p class="sub">What spoke to you? Everyone who opens this link can see your comment.</p>
+<form id="cf" novalidate>
+<input id="cn" name="name" maxlength="60" placeholder="Your name" autocomplete="name" required>
+<textarea id="ct" name="text" maxlength="1000" placeholder="Share what this message meant to you" required></textarea>
+<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button class="send" id="cs" type="submit">Post comment</button>
+<p class="note" id="cnote" role="status"></p>
+</form>
+<ul id="cl"></ul>
+</div></section>
 <footer>Renaissance Assembly · <a href="https://renaissanceassembly.org">renaissanceassembly.org</a></footer>
 <audio id="au" src="new-grounds.mp3" preload="metadata"></audio>
 <script>
@@ -99,6 +130,24 @@ wave.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){jump(10);e.preventD
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();$('play').click()}});
 if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:'New Grounds',artist:'Pastor Tibi Peters',album:'Renaissance Assembly'});navigator.mediaSession.setActionHandler('seekbackward',()=>jump(-15));navigator.mediaSession.setActionHandler('seekforward',()=>jump(30))}catch(e){}}
 draw();
+const cl=$('cl'),cf=$('cf'),cnote=$('cnote'),cmh=$('cmh');
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ago=iso=>{const s=(Date.now()-new Date(iso))/1000;if(s<60)return'just now';const m=s/60;if(m<60)return Math.floor(m)+'m ago';const h=m/60;if(h<24)return Math.floor(h)+'h ago';const d=h/24;if(d<30)return Math.floor(d)+'d ago';return new Date(iso).toLocaleDateString()};
+let list=[];
+const render=()=>{cmh.textContent=list.length?(list.length===1?'1 comment':list.length+' comments')+' · leave yours':'Be the first to leave a comment';
+cl.innerHTML=list.map(c=>`<li><div class="av">${esc((c.name||'?').trim().charAt(0).toUpperCase())}</div><div><span class="nm">${esc(c.name)}</span><span class="tm">${esc(ago(c.at))}</span><p class="tx">${esc(c.text)}</p></div></li>`).join('')};
+fetch('/api/comments').then(r=>r.json()).then(d=>{list=d.comments||[];render()}).catch(()=>{cmh.textContent='Leave a comment'});
+try{$('cn').value=localStorage.getItem('ng-name')||''}catch(e){}
+cf.addEventListener('submit',async e=>{e.preventDefault();
+const name=$('cn').value.trim(),text=$('ct').value.trim();
+if(!name||text.length<2){cnote.textContent='Please add your name and a comment.';return}
+$('cs').disabled=true;cnote.textContent='Posting…';
+try{const r=await fetch('/api/comments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,text,website:cf.website.value})});
+const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not post');
+if(d.comment)list.unshift(d.comment);render();$('ct').value='';cnote.textContent='Thank you, your comment is posted.';
+try{localStorage.setItem('ng-name',name)}catch(e){}}
+catch(err){cnote.textContent=err.message||'Could not post. Please try again.'}
+$('cs').disabled=false});
 }
 </script>
 </body>
