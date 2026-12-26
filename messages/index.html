@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Renaissance Messages</title>
+<meta name="description" content="Listen to messages from Renaissance Assembly and leave a comment.">
+<meta property="og:title" content="Renaissance Messages">
+<meta property="og:description" content="Tap a message, press play, and leave a comment everyone can see.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1e1610;--bg2:#2a1f16;--bg3:#33261b;--ink:#f6efe4;--mute:#bfae98;--acc:#8fe35f;--bar:#5a4634}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.wave:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:22px 0 0}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-weight:800;font-size:15px;color:var(--mute)}
+.brand b{color:var(--ink)}
+.player{padding:clamp(20px,5vh,48px) 0 28px;display:flex;flex-direction:column;gap:22px}
+.who{color:var(--mute);font-size:15px;margin:0}
+h1{font-weight:800;font-size:clamp(36px,8.5vw,76px);line-height:1.02;margin:6px 0 0;letter-spacing:-.02em}
+.wave{position:relative;height:clamp(120px,22vh,200px);display:flex;align-items:center;gap:2px;cursor:pointer;touch-action:none;border-radius:6px}
+.wave i{flex:1;background:var(--bar);border-radius:2px}
+.wave i.on{background:var(--acc)}
+.head{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);left:0;pointer-events:none}
+.times{display:flex;justify-content:space-between;color:var(--mute);font-variant-numeric:tabular-nums;font-size:15px;margin-top:-12px}
+.ctl{display:flex;align-items:center;justify-content:center;gap:clamp(12px,4vw,30px)}
+.play{width:92px;height:92px;border-radius:50%;border:0;background:var(--acc);color:#14200c;display:grid;place-items:center;box-shadow:0 10px 40px #8fe35f33}
+.play svg{width:38px;height:38px}
+.skip{width:56px;height:56px;border-radius:50%;border:1px solid var(--bar);background:var(--bg2);font-size:14px;font-weight:600;display:grid;place-items:center}
+.skip svg{width:22px;height:22px}
+.row{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.sp,.share{min-width:56px;height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--bar);background:transparent;color:var(--mute);font-size:15px}
+.sp[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.msg{text-align:center;color:var(--mute);font-size:14px;min-height:22px;margin:0}
+</style>
+<header><div class="wrap"><span class="brand"><b>Renaissance Messages</b> · Renaissance Assembly</span><button class="share" id="share" type="button">Share</button></div></header>
+<section class="player wrap" aria-label="Now playing">
+<div><p class="who" id="who"></p><h1 id="title"></h1></div>
+<div class="wave" id="wave" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="head" id="head"></div></div>
+<div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+<div class="ctl">
+<button class="skip" id="prev" aria-label="Previous message"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+<button class="skip" id="back" aria-label="Back 15 seconds">−15</button>
+<button class="play" id="play" aria-label="Play"><svg id="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+<button class="skip" id="fwd" aria-label="Forward 30 seconds">+30</button>
+<button class="skip" id="next" aria-label="Next message"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+</div>
+<div class="row" id="speeds"></div>
+<p class="msg" id="msg" role="status">Tap play to listen</p>
+</section>
+
+<style>
+.lib{background:var(--bg2);padding:36px 0 40px}
+.lib h2,.cm h2{font-size:clamp(24px,4.5vw,34px);line-height:1.1;margin:0 0 16px;font-weight:800}
+.lib ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lib li button{width:100%;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:14px;text-align:start;padding:12px 14px;border-radius:14px;border:1px solid transparent;background:var(--bg3)}
+.lib li button:hover{border-color:var(--bar)}
+.lib li button[aria-current=true]{border-color:var(--acc);background:#3a2d1f}
+.ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--acc)}
+.ic svg{width:18px;height:18px}
+[aria-current=true] .ic{background:var(--acc);color:#14200c}
+.t{font-weight:600;line-height:1.3;display:block}
+.s{color:var(--mute);font-size:14px;display:block}
+.d{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.prog{display:block;height:3px;border-radius:2px;background:var(--bar);margin-top:6px;overflow:hidden}
+.prog span{display:block;height:100%;background:var(--acc)}
+</style>
+<section class="lib"><div class="wrap">
+<h2 id="libh">All messages</h2>
+<ol id="list"></ol>
+</div></section>
+
+<style>
+.cm{padding:40px 0 48px}
+.cm .sub{color:var(--mute);margin:-8px 0 20px}
+.cm form{display:grid;gap:10px;margin-bottom:28px}
+.cm input,.cm textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg2);border:1px solid var(--bar);border-radius:10px;padding:12px 14px;width:100%}
+.cm textarea{min-height:96px;resize:vertical}
+.send{justify-self:start;height:48px;padding:0 26px;border:0;border-radius:24px;background:var(--acc);color:#14200c;font-weight:800}
+.send:disabled{opacity:.6}
+.hp{position:absolute;left:-9999px}
+.cm ul{list-style:none;margin:0;padding:0;display:grid}
+.cm li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--bar)}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#14200c;background:var(--acc)}
+.nm{font-weight:600}.tm{color:var(--mute);font-size:14px;margin-left:8px}
+.tx{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{color:var(--mute);font-size:14px;min-height:20px;margin:0}
+footer{background:var(--bg2);padding:20px;text-align:center;color:var(--mute);font-size:14px}
+footer a{color:var(--ink)}
+</style>
+<section class="cm" id="comments"><div class="wrap">
+<h2 id="cmh">Leave a comment</h2>
+<p class="sub" id="cmsub">What spoke to you? Everyone who opens this link can see your comment.</p>
+<form id="cf" novalidate>
+<input id="cn" maxlength="60" placeholder="Your name" autocomplete="name">
+<textarea id="ct" maxlength="1000" placeholder="Share what this message meant to you"></textarea>
+<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button class="send" id="cs" type="submit">Post comment</button>
+<p class="note" id="cnote" role="status"></p>
+</form>
+<ul id="cl"></ul>
+</div></section>
+<footer>Renaissance Assembly · <a href="https://renaissanceassembly.org">renaissanceassembly.org</a></footer>
+<audio id="au" preload="metadata"></audio>
+
+<script>
+{
+const PK={"blessing-is-a-force": [15, 15, 16, 16, 15, 15, 16, 16, 15, 16, 15, 15, 15, 14, 15, 16, 16, 16, 41, 39, 14, 27, 17, 15, 15, 15, 41, 29, 16, 31, 33, 14, 48, 56, 48, 16, 15, 23, 27, 16, 17, 16, 16, 17, 15, 37, 18, 55, 22, 64, 21, 35, 60, 18, 35, 40, 32, 23, 17, 14, 16, 51, 91, 17, 15, 41, 15, 15, 35, 64, 90, 16, 27, 35, 18, 50, 25, 16, 14, 45, 16, 31, 40, 16, 36, 16, 16, 37, 43, 97, 50, 17, 52, 45, 47, 64, 50, 37, 34, 29, 17, 55, 16, 29, 44, 32, 15, 58, 47, 22, 16, 23, 16, 17, 15, 16, 88, 100, 16, 17, 76, 32, 39, 17, 16, 16, 58, 44, 17, 87, 15, 48, 60, 16, 100, 26, 16, 100, 54, 47, 20, 35, 34, 75, 27, 50, 16, 46, 31, 15, 17, 56, 100, 18, 15, 66, 94, 78, 61, 29, 61, 39, 16, 15, 56, 54, 16, 14, 70, 16, 16, 33, 37, 14, 22, 36, 16, 15, 65, 89, 73, 15, 31, 16, 33, 26, 67, 40, 76, 54, 88, 46, 92, 42, 61, 15, 15, 15, 15, 16], "blessing-is-a-force_d": 218, "evening-of-answers": [13, 36, 51, 24, 55, 40, 20, 8, 8, 46, 26, 16, 16, 12, 24, 7, 6, 18, 14, 7, 36, 7, 7, 26, 16, 11, 18, 19, 7, 13, 15, 15, 10, 19, 17, 14, 26, 61, 40, 75, 6, 8, 6, 16, 13, 26, 17, 50, 21, 73, 30, 18, 10, 20, 34, 46, 22, 66, 9, 7, 11, 6, 11, 11, 20, 33, 89, 58, 73, 32, 12, 15, 9, 20, 20, 7, 20, 12, 7, 11, 28, 20, 10, 54, 50, 28, 30, 14, 25, 31, 23, 16, 25, 7, 30, 23, 38, 49, 60, 57, 23, 32, 19, 22, 61, 5, 11, 14, 16, 63, 8, 16, 17, 77, 76, 8, 40, 23, 21, 10, 51, 62, 100, 9, 14, 5, 11, 25, 9, 10, 20, 15, 19, 15, 23, 35, 8, 32, 12, 22, 43, 17, 17, 12, 15, 9, 26, 28, 51, 51, 83, 96, 100, 93, 100, 98, 46, 71, 88, 92, 60, 6, 9, 13, 14, 7, 21, 16, 18, 26, 14, 10, 32, 13, 40, 66, 76, 100, 72, 97, 90, 33, 31, 27, 30, 38, 26, 22, 54, 20, 52, 62, 100, 53, 92, 87, 92, 19, 18, 10], "evening-of-answers_d": 4346, "new-grounds": [8, 22, 36, 49, 38, 32, 20, 27, 100, 100, 15, 31, 21, 15, 21, 18, 27, 19, 17, 19, 21, 52, 47, 26, 21, 29, 53, 34, 29, 30, 23, 22, 54, 55, 32, 42, 50, 50, 28, 17, 29, 27, 30, 23, 17, 21, 32, 36, 18, 30, 40, 42, 17, 12, 22, 40, 26, 18, 62, 21, 19, 22, 61, 32, 36, 49, 15, 28, 29, 20, 21, 35, 21, 43, 80, 17, 26, 24, 100, 14, 23, 21, 39, 28, 100, 10, 71, 66, 10, 11, 15, 64, 25, 17, 15, 75, 18, 37, 74, 64, 47, 19, 18, 47, 33, 43, 49, 10, 25, 19, 17, 49, 24, 26, 81, 15, 34, 30, 14, 20, 23, 21, 35, 53, 42, 45, 18, 20, 53, 62, 36, 43, 22, 25, 38, 21, 13, 16, 13, 27, 14, 11, 21, 20, 90, 64, 39, 50, 54, 45, 13, 29, 39, 32, 42, 24, 29, 35, 20, 80, 65, 34, 19, 15, 22, 17, 27, 36, 25, 18, 13, 25, 16, 41, 33, 21, 22, 23, 30, 9, 41, 30, 12, 20, 10, 17, 20, 16, 21, 14, 73, 31, 59, 13, 41, 63, 10, 22, 18, 7], "new-grounds_d": 2614, "right-side-of-prophecy-1": [64, 100, 100, 5, 5, 5, 5, 5, 5, 10, 5, 7, 6, 5, 5, 5, 5, 5, 8, 5, 5, 5, 5, 5, 5, 12, 5, 5, 5, 5, 11, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 5, 5, 5, 5, 5, 5, 6, 15, 22, 5, 7, 5, 5, 5, 5, 6, 10, 5, 6, 5, 5, 8, 7, 5, 5, 17, 11, 5, 5, 8, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 7, 5, 5, 6, 5, 5, 5, 7, 5, 5, 5, 5, 22, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 5, 5, 6, 5, 5, 5, 5, 5, 5, 6, 8, 5, 5, 8, 13, 12, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 5, 6, 5, 5, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 18, 5, 5, 5, 5, 5, 59, 100, 100, 61], "right-side-of-prophecy-1_d": 2924, "right-side-of-prophecy-2": [100, 100, 6, 8, 5, 16, 5, 5, 5, 14, 5, 7, 7, 5, 17, 6, 10, 5, 14, 5, 5, 9, 14, 5, 6, 5, 7, 12, 7, 13, 13, 8, 9, 11, 9, 8, 5, 10, 5, 5, 9, 6, 5, 5, 5, 5, 10, 5, 5, 10, 17, 6, 7, 6, 6, 20, 10, 5, 7, 11, 5, 5, 22, 5, 7, 5, 5, 8, 5, 18, 5, 5, 5, 5, 5, 9, 5, 5, 8, 11, 5, 5, 6, 8, 24, 5, 11, 11, 18, 5, 14, 11, 5, 11, 10, 5, 15, 15, 9, 5, 5, 5, 7, 5, 5, 5, 7, 9, 5, 7, 13, 13, 5, 5, 5, 31, 6, 10, 13, 5, 5, 5, 12, 18, 10, 10, 7, 11, 21, 12, 5, 6, 8, 12, 14, 9, 15, 9, 5, 15, 5, 9, 5, 10, 5, 5, 7, 5, 9, 17, 6, 5, 11, 6, 5, 9, 10, 9, 5, 16, 5, 5, 23, 5, 13, 5, 6, 6, 27, 5, 7, 10, 12, 5, 5, 5, 8, 7, 5, 5, 5, 5, 10, 7, 16, 5, 8, 13, 16, 17, 5, 7, 10, 5, 5, 9, 33, 100, 100, 87], "right-side-of-prophecy-2_d": 3281, "programming-for-inheritance": [46, 63, 100, 100, 25, 21, 39, 20, 20, 14, 15, 17, 15, 14, 19, 22, 18, 19, 15, 14, 33, 32, 15, 24, 22, 35, 41, 21, 58, 20, 28, 37, 27, 20, 28, 38, 27, 21, 37, 30, 35, 27, 39, 28, 71, 69, 43, 42, 29, 32, 42, 42, 25, 25, 29, 41, 36, 9, 29, 27, 33, 26, 47, 89, 12, 12, 42, 37, 35, 14, 13, 52, 17, 57, 21, 53, 31, 14, 16, 7, 27, 72, 13, 25, 27, 50, 29, 24, 12, 10, 12, 37, 22, 9, 23, 16, 40, 39, 21, 79, 59, 10, 25, 30, 34, 21, 37, 8, 14, 40, 54, 35, 70, 56, 87, 43, 33, 46, 23, 19, 29, 28, 38, 42, 36, 33, 91, 57, 35, 84, 26, 38, 38, 52, 35, 34, 30, 27, 27, 11, 19, 41, 31, 40, 16, 12, 15, 51, 45, 11, 10, 14, 40, 46, 16, 32, 19, 15, 64, 27, 20, 22, 13, 23, 36, 34, 37, 19, 15, 38, 29, 15, 30, 69, 38, 29, 16, 26, 15, 30, 54, 28, 53, 16, 43, 48, 46, 42, 22, 19, 10, 11, 39, 74, 61, 68, 100, 100, 75, 16], "programming-for-inheritance_d": 1819, "re-digging-the-wells": [29, 40, 33, 37, 37, 33, 16, 12, 16, 6, 20, 19, 14, 20, 11, 16, 17, 11, 39, 13, 15, 13, 8, 11, 16, 10, 19, 10, 8, 8, 59, 19, 33, 11, 41, 30, 19, 22, 20, 33, 40, 15, 6, 26, 11, 27, 9, 21, 16, 7, 7, 15, 7, 7, 8, 5, 9, 21, 11, 23, 11, 10, 9, 5, 9, 5, 10, 18, 6, 12, 6, 7, 6, 18, 14, 13, 12, 16, 35, 30, 9, 8, 17, 26, 10, 8, 5, 26, 74, 40, 20, 7, 6, 9, 9, 13, 5, 14, 29, 7, 10, 7, 14, 7, 16, 11, 46, 76, 88, 100, 81, 12, 13, 28, 5, 6, 14, 9, 11, 5, 5, 5, 5, 5, 9, 16, 30, 8, 23, 16, 10, 19, 12, 23, 5, 5, 5, 9, 6, 5, 6, 34, 11, 55, 100, 90, 100, 15, 14, 5, 5, 36, 89, 6, 9, 23, 58, 100, 30, 7, 13, 16, 9, 7, 13, 10, 59, 6, 6, 9, 7, 9, 6, 71, 8, 6, 8, 55, 5, 27, 35, 8, 8, 12, 62, 50, 6, 15, 13, 18, 12, 39, 61, 17, 83, 86, 36, 51, 58, 24], "re-digging-the-wells_d": 2662, "sing-o-barren": [100, 100, 65, 22, 73, 22, 26, 20, 23, 20, 28, 38, 20, 23, 20, 24, 31, 25, 23, 21, 21, 20, 51, 22, 19, 21, 21, 26, 20, 21, 49, 36, 24, 21, 20, 21, 32, 28, 26, 25, 23, 23, 18, 16, 20, 24, 24, 23, 27, 23, 17, 17, 25, 39, 28, 23, 19, 15, 24, 24, 28, 15, 29, 28, 18, 21, 26, 21, 19, 16, 16, 24, 26, 20, 16, 21, 27, 26, 29, 15, 18, 19, 18, 26, 28, 26, 21, 23, 27, 15, 20, 16, 26, 23, 19, 26, 57, 80, 17, 27, 76, 35, 40, 36, 28, 21, 70, 25, 15, 15, 20, 32, 34, 42, 26, 25, 38, 32, 43, 16, 33, 19, 18, 20, 19, 30, 25, 32, 31, 59, 25, 31, 58, 33, 64, 27, 53, 35, 44, 22, 21, 31, 29, 25, 20, 20, 28, 54, 27, 24, 29, 33, 34, 36, 28, 30, 12, 24, 29, 24, 23, 66, 41, 21, 19, 19, 24, 32, 35, 27, 20, 23, 39, 47, 28, 34, 29, 31, 27, 57, 36, 23, 17, 38, 32, 29, 73, 85, 54, 52, 30, 33, 22, 21, 31, 27, 29, 30, 100, 100], "sing-o-barren_d": 4075};
+const M=[
+ {id:'blessing-is-a-force',t:'The Blessing Is a Force',s:'Renaissance Assembly'},
+ {id:'programming-for-inheritance',t:'Programming and Positioning for Inheritance',s:'Pastor Pele · F2F Convention 2026'},
+ {id:'right-side-of-prophecy-1',t:'Positioning Yourself on the Right Side of Prophecy, Part 1',s:'Pastor Tibi Peters · 2024'},
+ {id:'right-side-of-prophecy-2',t:'Positioning Yourself on the Right Side of Prophecy, Part 2',s:'Pastor Tibi Peters · 2024'},
+ {id:'new-grounds',t:'New Grounds',s:'Pastor Tibi Peters · 2019'},
+ {id:'re-digging-the-wells',t:'Re-Digging the Wells',s:'Pastor Tibi Peters · 7DRMC Day 7 · 2019'},
+ {id:'sing-o-barren',t:"Sing, O Barren",s:'Pastor Tibi Peters · 2019'},
+ {id:'evening-of-answers',t:'Evening of Answers',s:'Pastor Tibi Peters · 2019'}
+];
+M.forEach(m=>{m.d=PK[m.id+'_d'];m.p=PK[m.id]});
+const $=id=>document.getElementById(id);
+const au=$('au'),wave=$('wave'),head=$('head'),msg=$('msg'),ico=$('ico');
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
+const mins=s=>s>=3600?`${Math.floor(s/3600)} hr ${Math.round(s%3600/60)} min`:`${Math.max(1,Math.round(s/60))} min`;
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const pos=store.get('rm-pos')||{};
+let cur=0,bars=[],lastOn=-1;
+
+const total=M.reduce((a,m)=>a+m.d,0);
+$('libh').textContent=`All messages · ${M.length} · ${mins(total)}`;
+const playI='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
+const eqI='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h3v10H4zM10.5 5h3v14h-3zM17 12h3v7h-3z"/></svg>';
+function renderList(){
+  $('list').innerHTML=M.map((m,i)=>{const p=pos[m.id]?Math.min(100,pos[m.id]/m.d*100):0;
+  return `<li><button type="button" data-i="${i}" aria-current="${i===cur}"><span class="ic">${i===cur&&!au.paused?eqI:playI}</span><span><span class="t">${esc(m.t)}</span><span class="s">${esc(m.s)}</span>${p>1?`<span class="prog"><span style="width:${p.toFixed(1)}%"></span></span>`:''}</span><span class="d">${mins(m.d)}</span></button></li>`}).join('');
+}
+function load(i,autoplay){
+  cur=(i+M.length)%M.length;const m=M[cur];
+  $('who').textContent=m.s;$('title').textContent=m.t;document.title=m.t+' · Renaissance Messages';
+  wave.querySelectorAll('i').forEach(b=>b.remove());
+  wave.insertAdjacentHTML('afterbegin',m.p.map(h=>`<i style="height:${h}%"></i>`).join(''));
+  bars=[...wave.querySelectorAll('i')];lastOn=-1;
+  au.src='audio/'+m.id+'.mp3';au.playbackRate=+document.querySelector('.sp[aria-pressed=true]').dataset.s;
+  $('dur').textContent=fmt(m.d);
+  const sv=pos[m.id]||0;
+  msg.textContent=sv>5&&sv<m.d-10?'Picks up where you left off ('+fmt(sv)+')':'Tap play to listen';
+  if(location.hash.slice(1)!==m.id)history.replaceState(null,'','#'+m.id);
+  renderList();draw(0);loadComments();
+  if(autoplay)au.play().catch(()=>msg.textContent='Tap play to start');
+}
+function draw(t){
+  const m=M[cur],d=au.duration||m.d,ct=t??au.currentTime,f=Math.min(1,ct/d);
+  head.style.left=(f*100)+'%';
+  const n=Math.floor(f*bars.length);
+  if(n!==lastOn){bars.forEach((b,i)=>b.classList.toggle('on',i<n));lastOn=n}
+  $('cur').textContent=fmt(ct);
+  wave.setAttribute('aria-valuenow',Math.round(f*100));wave.setAttribute('aria-valuetext',fmt(ct));
+}
+$('speeds').innerHTML=[1,1.25,1.5,2].map(s=>`<button class="sp" data-s="${s}" aria-pressed="${s===1}">${s}×</button>`).join('');
+au.addEventListener('loadedmetadata',()=>{const sv=pos[M[cur].id]||0;if(sv>5&&sv<au.duration-10)au.currentTime=sv;draw()});
+let t0=0;
+au.addEventListener('timeupdate',()=>{draw();const n=Date.now();if(n-t0>4000){t0=n;pos[M[cur].id]=Math.floor(au.currentTime);store.set('rm-pos',pos)}});
+const setIcon=p=>{ico.innerHTML=p?'<path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/>':'<path d="M7 4.5v15l13-7.5z"/>';$('play').setAttribute('aria-label',p?'Pause':'Play')};
+au.addEventListener('play',()=>{setIcon(1);msg.textContent='';renderList()});
+au.addEventListener('pause',()=>{setIcon(0);pos[M[cur].id]=Math.floor(au.currentTime);store.set('rm-pos',pos);renderList()});
+au.addEventListener('waiting',()=>msg.textContent='Loading…');
+au.addEventListener('playing',()=>msg.textContent='');
+au.addEventListener('ended',()=>{delete pos[M[cur].id];store.set('rm-pos',pos);if(cur<M.length-1)load(cur+1,true);else msg.textContent='Thanks for listening'});
+$('play').addEventListener('click',()=>{if(au.paused)au.play().catch(()=>msg.textContent='Tap play again to start');else au.pause()});
+const jump=s=>{au.currentTime=Math.min(Math.max(0,au.currentTime+s),(au.duration||1e9)-0.5);draw()};
+$('back').addEventListener('click',()=>jump(-15));$('fwd').addEventListener('click',()=>jump(30));
+$('prev').addEventListener('click',()=>load(cur-1,!au.paused));$('next').addEventListener('click',()=>load(cur+1,!au.paused));
+$('speeds').addEventListener('click',e=>{const b=e.target.closest('.sp');if(!b)return;au.playbackRate=+b.dataset.s;document.querySelectorAll('.sp').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const i=+b.dataset.i;if(i===cur){$('play').click()}else{load(i,true)}window.scrollTo({top:0,behavior:'smooth'})});
+const seekAt=x=>{const r=wave.getBoundingClientRect(),f=Math.min(1,Math.max(0,(x-r.left)/r.width));const d=au.duration||M[cur].d;try{au.currentTime=f*d}catch(e){}draw(f*d)};
+let drag=false;
+wave.addEventListener('pointerdown',e=>{drag=true;wave.setPointerCapture(e.pointerId);seekAt(e.clientX)});
+wave.addEventListener('pointermove',e=>{if(drag)seekAt(e.clientX)});
+wave.addEventListener('pointerup',()=>drag=false);
+wave.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){jump(10);e.preventDefault()}if(e.key==='ArrowLeft'){jump(-10);e.preventDefault()}});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();$('play').click()}});
+window.addEventListener('hashchange',()=>{const i=M.findIndex(m=>m.id===location.hash.slice(1));if(i>=0&&i!==cur)load(i,false)});
+$('share').addEventListener('click',async()=>{const url=location.origin+location.pathname+'#'+M[cur].id,title=M[cur].t;
+  if(navigator.share){try{await navigator.share({title,text:'Listen to "'+title+'"',url});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(url);$('share').textContent='Link copied';setTimeout(()=>$('share').textContent='Share',2000)}catch(e){prompt('Copy this link',url)}});
+if('mediaSession' in navigator){try{navigator.mediaSession.setActionHandler('seekbackward',()=>jump(-15));navigator.mediaSession.setActionHandler('seekforward',()=>jump(30));navigator.mediaSession.setActionHandler('previoustrack',()=>load(cur-1,true));navigator.mediaSession.setActionHandler('nexttrack',()=>load(cur+1,true))}catch(e){}
+  au.addEventListener('play',()=>{try{navigator.mediaSession.metadata=new MediaMetadata({title:M[cur].t,artist:M[cur].s,album:'Renaissance Messages'})}catch(e){}})}
+
+/* comments */
+const cl=$('cl'),cf=$('cf'),cnote=$('cnote'),cmh=$('cmh');
+const ago=iso=>{const s=(Date.now()-new Date(iso))/1000;if(s<60)return'just now';const m=s/60;if(m<60)return Math.floor(m)+'m ago';const h=m/60;if(h<24)return Math.floor(h)+'h ago';const d=h/24;if(d<30)return Math.floor(d)+'d ago';return new Date(iso).toLocaleDateString()};
+let comments=[],reqId=0;
+const renderC=()=>{const n=comments.length;cmh.textContent=n?(n===1?'1 comment':n+' comments')+' on this message':'Be the first to comment on this message';
+  cl.innerHTML=comments.map(c=>`<li><div class="av">${esc((c.name||'?').trim().charAt(0).toUpperCase())}</div><div><span class="nm">${esc(c.name)}</span><span class="tm">${esc(ago(c.at))}</span><p class="tx">${esc(c.text)}</p></div></li>`).join('')};
+function loadComments(){const my=++reqId,id=M[cur].id;comments=[];cl.innerHTML='';cmh.textContent='Comments';cnote.textContent='';
+  fetch('/api/comments?m='+encodeURIComponent(id)).then(r=>r.json()).then(d=>{if(my!==reqId)return;comments=d.comments||[];renderC()}).catch(()=>{if(my===reqId)cmh.textContent='Leave a comment'})}
+try{$('cn').value=localStorage.getItem('ng-name')||''}catch(e){}
+cf.addEventListener('submit',async e=>{e.preventDefault();
+  const name=$('cn').value.trim(),text=$('ct').value.trim(),id=M[cur].id;
+  if(!name||text.length<2){cnote.textContent='Please add your name and a comment.';return}
+  $('cs').disabled=true;cnote.textContent='Posting…';
+  try{const r=await fetch('/api/comments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({m:id,name,text,website:cf.website.value})});
+    const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not post');
+    if(d.comment&&M[cur].id===id){comments.unshift(d.comment);renderC()}
+    $('ct').value='';cnote.textContent='Thank you, your comment is posted.';try{localStorage.setItem('ng-name',name)}catch(e){}}
+  catch(err){cnote.textContent=err.message||'Could not post. Please try again.'}
+  $('cs').disabled=false});
+
+const start=M.findIndex(m=>m.id===location.hash.slice(1));
+load(start>=0?start:0,false);
+}
+</script>
+</body>
+</html>
